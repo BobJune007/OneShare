@@ -1,6 +1,6 @@
 # OneShare
 
-一键分享 Chrome 插件：生成链接推荐语、分享二维码、AI 总结网页核心内容、快速提取图片并批量下载。
+一键分享 Chrome 插件：生成链接推荐语、网页翻译、分享二维码、AI 总结、快速提取图片并批量下载。
 
 ## 功能
 
@@ -26,6 +26,14 @@
 - **图片结合分析**：将配图 alt 与正文一并纳入总结
 - **本地摘要兜底**：未配置 API 时基于标题/摘要/正文生成基础总结
 - **一键复制**：复制结构化总结（含链接）
+
+### 网页翻译（Tab 4）
+
+- **一键翻译网页**：自动检测页面语言，将正文翻译为简体中文
+- **划词翻译**：选中任意文字，点击浮动「译」按钮即可翻译
+- **恢复原网页**：一键恢复翻译前的原文
+- **AI 翻译（可选）**：配置 API 后使用 AI 翻译，质量更高
+- **在线翻译兜底**：未配置 API 时使用 Google 翻译公共服务
 
 ### 图片提取（Tab 3）
 
@@ -65,6 +73,13 @@
 2. 等待分析完成，查看概述、核心知识点、核心价值
 3. 点击 **复制总结** 粘贴到笔记或聊天工具
 4. 推荐在设置中配置 AI API，获得更精准的知识提炼
+
+### 翻译网页
+
+1. **整页翻译**：打开外文网页 → **OneShare** → **翻译** Tab → **翻译当前网页**
+2. **划词翻译**：在网页中选中文字 → 点击浮动 **译** 按钮 → 查看简体中文译文
+3. 需要恢复时点击 **恢复原网页**
+4. 可在翻译 Tab 中关闭划词翻译
 
 ### 提取图片
 
@@ -112,68 +127,3 @@
 - **AI 模式**：仅将标题、摘要发送至你自配的 API
 - API Key 存储在 `chrome.storage.local`，不上传至第三方
 - 不记录浏览历史
-
-## 项目结构
-
-```
-OneShare/
-├── manifest.json          # 扩展配置
-├── popup/                 # 弹窗 UI
-├── content/
-│   ├── extract.js           # 页面元数据提取
-│   ├── extract-summary.js   # 正文 + 图片信息提取
-│   └── extract-images.js    # 页面图片扫描
-├── background/              # Service Worker（AI / 下载）
-├── lib/                     # 模板引擎、总结引擎、AI 客户端、二维码生成
-├── options/               # 设置页
-├── icons/                 # 扩展图标
-├── store/                 # 商店截图与 128 图标
-└── docs/                  # 隐私政策等上架文档
-```
-
-## 发布到 Chrome 商店
-
-上架素材已就绪，可直接使用：
-
-### 图标（128×128）
-
-- 商店展示：[`store/icon-128.png`](store/icon-128.png)
-- 扩展内引用：[`icons/icon128.png`](icons/icon128.png)（16 / 48 / 128 已由脚本统一生成）
-
-设计：蓝色圆角底 + 链接分享图形 + 「1」角标，呼应 OneShare 一键分享。
-
-重新生成：
-
-```bash
-python3 store/generate-assets.py
-```
-
-### 宣传截图（1280×800）
-
-| 文件 | 内容 |
-|------|------|
-| [`store/screenshot-01-hero.png`](store/screenshot-01-hero.png) | 主图：一键分享核心流程 + 弹窗预览 |
-| [`store/screenshot-02-styles.png`](store/screenshot-02-styles.png) | 五种推荐风格说明 |
-| [`store/screenshot-03-privacy.png`](store/screenshot-03-privacy.png) | 隐私优先、离线可用、可选 AI |
-
-更多说明见 [`store/README.md`](store/README.md)。
-
-### 隐私政策页面
-
-- 页面文件：[`docs/privacy-policy.html`](docs/privacy-policy.html)
-- 涵盖：本地模式零上传、AI 模式数据仅发往用户自配 API、权限说明、第三方服务商
-
-**上架时需填写可公开访问的 URL**，推荐通过 GitHub Pages 托管：
-
-1. 仓库 Settings → Pages → Source 选 `main` 分支 `/docs` 或 `docs/` 文件夹
-2. 隐私政策 URL 示例：`https://<username>.github.io/OneShare/docs/privacy-policy.html`
-
-### 提交审核
-
-在 [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) 上传 `oneshare.zip`，填写名称 **OneShare**、截图、隐私政策 URL 后提交。
-
-## 本地打包
-
-```bash
-zip -r oneshare.zip . -x "*.zip" -x ".DS_Store" -x ".git/*"
-```
