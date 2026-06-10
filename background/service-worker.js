@@ -1,3 +1,5 @@
+import { buildImageFilename } from "../lib/image-utils.js";
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === "AI_FETCH") {
     handleAIFetch(message.payload)
@@ -12,13 +14,34 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       .catch((err) => sendResponse({ ok: false, error: err.message || String(err) }));
     return true;
   }
+
+  if (message.type === "EXTRACT_IMAGES") {
+    handleExtractImages(message.tabId)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: err.message || String(err) }));
+    return true;
+  }
+
+  if (message.type === "EXTRACT_SUMMARY") {
+    handleExtractSummary(message.tabId)
+      .then((data) => sendResponse({ ok: true, data }))
+      .catch((err) => sendResponse({ ok: false, error: err.message || String(err) }));
+    return true;
+  }
+
+  if (message.type === "DOWNLOAD_IMAGES") {
+    handleDownloadImages(message.payload)
+      .then((count) => sendResponse({ ok: true, count }))
+      .catch((err) => sendResponse({ ok: false, error: err.message || String(err) }));
+    return true;
+  }
 });
 
 /**
- * @param {{ apiBaseUrl: string, apiKey: string, model: string, prompt: string }} payload
+ * @param {{ apiBaseUrl: string, apiKey: string, model: string, prompt: string, systemPrompt?: string }} payload
  */
 async function handleAIFetch(payload) {
-  const { apiBaseUrl, apiKey, model, prompt } = payload;
+  const { apiBaseUrl, apiKey, model, prompt, systemPrompt } = payload;
   if (!apiKey) {
     throw new Error("未配置 API Key");
   }
@@ -32,11 +55,12 @@ async function handleAIFetch(payload) {
     },
     body: JSON.stringify({
       model,
-      temperature: 0.8,
+      temperature: 0.5,
       messages: [
         {
           role: "system",
-          content: "你是链接分享文案助手，只输出合法 JSON 数组，不要其他文字。",
+          content:
+            systemPrompt || "你是链接分享文案助手，只输出合法 JSON 数组，不要其他文字。",
         },
         { role: "user", content: prompt },
       ],
@@ -60,10 +84,26 @@ async function handleAIFetch(payload) {
  * @param {number} tabId
  */
 async function handleExtractPage(tabId) {
+  return injectScript(tabId, ["content/extract.js"]);
+}
+
+async function handleExtractImages(tabId) {
+  return injectScript(tabId, ["content/extract-images.js"]);
+}
+
+async function handleExtractSummary(tabId) {
+  return injectScript(tabId, ["content/extract-summary.js"]);
+}
+
+/**
+ * @param {number} tabId
+ * @param {string[]} files
+ */
+async function injectScript(tabId, files) {
   try {
     const [result] = await chrome.scripting.executeScript({
       target: { tabId },
-      files: ["content/extract.js"],
+      files,
     });
     if (!result?.result) {
       throw new Error("未能读取页面内容");
@@ -76,4 +116,36 @@ async function handleExtractPage(tabId) {
     }
     throw err;
   }
+}
+
+/**
+ * @param {{ images: Array<{url: string}>, folder: string }} payload
+ */
+async function handleDownloadImages(payload) {
+  const { images, folder } = payload;
+  if (!images?.length) throw new Error("没有可下载的图片");
+
+  let count = 0;
+  for (let i = 0; i < images.length; i += 1) {
+    const image = images[i];
+    try {
+      await chrome.downloads.download({
+        url: image.url,
+        filename: `${folder}/${buildImageFilename(image.url, i + 1)}`,
+        conflictAction: "uniquify",
+        saveAs: false,
+      });
+      count += 1;
+      await sleep(120);
+    } catch {
+      // skip failed items
+    }
+  }
+
+  if (count === 0) throw new Error("下载失败，可能被浏览器跨域策略拦截");
+  return count;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }

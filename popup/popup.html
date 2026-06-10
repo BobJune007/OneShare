@@ -10,31 +10,204 @@
     <header class="header">
       <div class="header-top">
         <h1 class="title">OneShare</h1>
-        <span id="mode-badge" class="badge">本地模板</span>
+        <div class="header-actions">
+          <button id="qr-btn" type="button" class="btn-icon" title="生成分享二维码" aria-label="生成分享二维码">
+            <svg class="icon-qr" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path fill="currentColor" d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-3 0h2v2h-2v-2zm2 4h2v2h-2v-2zm-2 2h2v2h-2v-2zm4 0h2v2h-2v-2zm-4 4h2v2h-2v-2zm4 0h3v2h-3v-2zm-3-4h3v2h-3v-2z"/>
+            </svg>
+          </button>
+          <span id="ai-status-badge" class="badge ai-status hidden">AI 未配置</span>
+          <span id="mode-badge" class="badge">本地模板</span>
+          <button id="settings-btn" type="button" class="btn-settings" title="AI 设置（全局生效）">AI 设置</button>
+        </div>
       </div>
       <p id="page-title" class="page-title">正在读取页面…</p>
+      <nav class="tabs">
+        <button id="tab-share" type="button" class="tab active">推荐语</button>
+        <button id="tab-summary" type="button" class="tab">总结</button>
+        <button id="tab-images" type="button" class="tab">图片</button>
+      </nav>
     </header>
 
     <main id="main">
-      <div id="loading" class="loading">
-        <div class="spinner"></div>
-        <p>正在生成推荐语…</p>
-      </div>
+      <section id="panel-share">
+        <div id="share-loading" class="loading">
+          <div class="spinner"></div>
+          <p>正在生成推荐语…</p>
+        </div>
+        <div id="share-error" class="error hidden">
+          <p id="share-error-text"></p>
+          <button id="share-retry-btn" type="button" class="btn-secondary">重试</button>
+        </div>
+        <div id="share-notice" class="notice hidden"></div>
+        <ul id="share-list" class="list hidden"></ul>
+      </section>
 
-      <div id="error" class="error hidden">
-        <p id="error-text"></p>
-        <button id="retry-btn" type="button" class="btn-secondary">重试</button>
-      </div>
+      <section id="panel-summary" class="hidden">
+        <div id="summary-loading" class="loading">
+          <div class="spinner"></div>
+          <p>正在分析网页内容…</p>
+        </div>
+        <div id="summary-error" class="error hidden">
+          <p id="summary-error-text"></p>
+          <button id="summary-retry-btn" type="button" class="btn-secondary">重试</button>
+        </div>
+        <div id="summary-notice" class="notice hidden"></div>
 
-      <div id="notice" class="notice hidden"></div>
-      <ul id="list" class="list hidden"></ul>
+        <div id="summary-content" class="summary-content hidden">
+          <div class="summary-header">
+            <span id="summary-mode-badge" class="badge">总结</span>
+            <p id="summary-meta" class="summary-meta"></p>
+          </div>
+
+          <article class="summary-card">
+            <h3 class="summary-label">概述</h3>
+            <p id="summary-overview" class="summary-text"></p>
+          </article>
+
+          <article class="summary-card">
+            <h3 class="summary-label">核心知识点</h3>
+            <ul id="summary-key-points" class="summary-list"></ul>
+          </article>
+
+          <article class="summary-card">
+            <h3 class="summary-label">核心价值</h3>
+            <p id="summary-core-value" class="summary-text"></p>
+          </article>
+
+          <article id="summary-images-block" class="summary-card hidden">
+            <h3 class="summary-label">图片信息</h3>
+            <ul id="summary-image-insights" class="summary-list"></ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="panel-images" class="hidden">
+        <div id="images-loading" class="loading">
+          <div class="spinner"></div>
+          <p>正在扫描页面图片…</p>
+        </div>
+        <div id="images-error" class="error hidden">
+          <p id="images-error-text"></p>
+          <button id="images-rescan-btn" type="button" class="btn-secondary">重新扫描</button>
+        </div>
+
+        <div id="images-panel" class="hidden">
+          <div class="filter-bar">
+            <div class="preset-row">
+              <button type="button" class="preset-btn active" data-preset="all">全部</button>
+              <button type="button" class="preset-btn" data-preset="large">大图 ≥800</button>
+              <button type="button" class="preset-btn" data-preset="medium">中图 ≥200</button>
+              <button type="button" class="preset-btn" data-preset="icon">小图标</button>
+            </div>
+            <div class="preset-row aspect-row">
+              <span class="preset-label">宽高比</span>
+              <button type="button" class="aspect-btn active" data-aspect="all">全部</button>
+              <button type="button" class="aspect-btn" data-aspect="landscape">横图</button>
+              <button type="button" class="aspect-btn" data-aspect="portrait">竖图</button>
+              <button type="button" class="aspect-btn" data-aspect="square">方形</button>
+            </div>
+            <div class="filter-grid">
+              <label>最小宽 <input id="filter-min-w" type="number" min="0" placeholder="0" /></label>
+              <label>最小高 <input id="filter-min-h" type="number" min="0" placeholder="0" /></label>
+              <label>最大宽 <input id="filter-max-w" type="number" min="0" placeholder="0" /></label>
+              <label>最大高 <input id="filter-max-h" type="number" min="0" placeholder="0" /></label>
+              <label>格式
+                <select id="filter-type">
+                  <option value="all">全部</option>
+                  <option value="jpg">JPG</option>
+                  <option value="png">PNG</option>
+                  <option value="webp">WebP</option>
+                  <option value="gif">GIF</option>
+                  <option value="svg">SVG</option>
+                </select>
+              </label>
+              <label>排序
+                <select id="filter-sort">
+                  <option value="area-desc">面积从大到小</option>
+                  <option value="area-asc">面积从小到大</option>
+                  <option value="width-desc">宽度从大到小</option>
+                </select>
+              </label>
+            </div>
+            <div class="filter-actions">
+              <label class="checkbox-label">
+                <input id="filter-hide-small" type="checkbox" checked />
+                隐藏小图标 (&lt;80px)
+              </label>
+              <button id="filter-apply-btn" type="button" class="btn-secondary">应用筛选</button>
+            </div>
+          </div>
+
+          <p id="images-stats" class="images-stats">共 0 张</p>
+          <div id="images-grid" class="images-grid"></div>
+        </div>
+      </section>
     </main>
 
-    <footer class="footer">
+    <footer id="footer-share" class="footer">
       <button id="regenerate-btn" type="button" class="btn-secondary">重新生成</button>
-      <a id="settings-link" href="#" class="link">设置</a>
     </footer>
 
+    <footer id="footer-summary" class="footer hidden">
+      <button id="summary-regenerate-btn" type="button" class="btn-secondary">重新总结</button>
+      <button id="summary-copy-btn" type="button" class="btn-primary">复制总结</button>
+    </footer>
+
+    <footer id="footer-images" class="footer hidden">
+      <div class="footer-left">
+        <button id="select-all-btn" type="button" class="btn-secondary">全选</button>
+        <button id="clear-select-btn" type="button" class="btn-secondary">清空</button>
+        <button id="copy-urls-btn" type="button" class="btn-secondary">复制链接</button>
+      </div>
+      <button id="download-selected-btn" type="button" class="btn-primary" disabled>下载已选</button>
+    </footer>
+
+    <div id="qr-modal" class="qr-modal hidden" aria-hidden="true">
+      <div id="qr-backdrop" class="qr-backdrop"></div>
+      <div class="qr-panel" role="dialog" aria-modal="true" aria-label="分享二维码">
+        <button id="qr-close" type="button" class="qr-close" aria-label="关闭">×</button>
+        <h2 class="qr-title">扫码在手机上打开</h2>
+        <p class="qr-hint">已自动去除追踪参数，链接更干净</p>
+        <div id="qr-loading" class="qr-loading">正在生成…</div>
+        <div id="qr-error" class="qr-error hidden">
+          <p id="qr-error-text"></p>
+        </div>
+        <div id="qr-body" class="qr-body hidden">
+          <div id="qr-canvas-host" class="qr-canvas-host"></div>
+          <p id="qr-url" class="qr-url"></p>
+          <p id="qr-toast" class="qr-toast hidden"></p>
+          <div class="qr-actions">
+            <button id="qr-copy-btn" type="button" class="btn-secondary">复制链接</button>
+            <button id="qr-download-btn" type="button" class="btn-secondary">保存图片</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="lightbox" class="lightbox hidden" aria-hidden="true">
+      <div id="lightbox-backdrop" class="lightbox-backdrop"></div>
+      <div id="lightbox-panel" class="lightbox-panel" role="dialog" aria-modal="true" aria-label="图片预览">
+        <button id="lightbox-close" type="button" class="lightbox-close" aria-label="关闭">×</button>
+        <button id="lightbox-prev" type="button" class="lightbox-nav lightbox-prev" aria-label="上一张">‹</button>
+        <button id="lightbox-next" type="button" class="lightbox-nav lightbox-next" aria-label="下一张">›</button>
+        <div class="lightbox-stage">
+          <img id="lightbox-img" class="lightbox-img" alt="" />
+          <p id="lightbox-placeholder" class="lightbox-placeholder hidden">无法加载预览</p>
+        </div>
+        <div class="lightbox-footer">
+          <p id="lightbox-meta" class="lightbox-meta"></p>
+          <p id="lightbox-counter" class="lightbox-counter"></p>
+          <div class="lightbox-actions">
+            <button id="lightbox-select-btn" type="button" class="btn-secondary">选中</button>
+            <button id="lightbox-copy-btn" type="button" class="btn-secondary">复制链接</button>
+            <button id="lightbox-open-btn" type="button" class="btn-secondary">新标签打开</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="../lib/qrcode.min.js"></script>
     <script type="module" src="popup.js"></script>
   </body>
 </html>

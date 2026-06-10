@@ -1,215 +1,169 @@
-import { normalizePageData, truncate } from "../lib/page-data.js";
-import { generateFromTemplates } from "../lib/template-engine.js";
-import { loadAISettings, generateWithAI } from "../lib/ai-client.js";
-import { SHARE_STYLES } from "../lib/styles.js";
+import { initShareTab } from "./share-tab.js";
+import { initSummaryTab } from "./summary-tab.js";
+import { initImagesTab } from "./images-tab.js";
+import { initQrShare } from "./qr-share.js";
+import { loadAISettings } from "../lib/ai-client.js";
 
 const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
 
 const els = {
-  modeBadge: $("#mode-badge"),
   pageTitle: $("#page-title"),
-  loading: $("#loading"),
-  error: $("#error"),
-  errorText: $("#error-text"),
-  notice: $("#notice"),
-  list: $("#list"),
-  retryBtn: $("#retry-btn"),
+  aiStatusBadge: $("#ai-status-badge"),
+  modeBadge: $("#mode-badge"),
+  settingsBtn: $("#settings-btn"),
+  qrBtn: $("#qr-btn"),
+  qrModal: $("#qr-modal"),
+  qrBackdrop: $("#qr-backdrop"),
+  qrClose: $("#qr-close"),
+  qrLoading: $("#qr-loading"),
+  qrError: $("#qr-error"),
+  qrErrorText: $("#qr-error-text"),
+  qrBody: $("#qr-body"),
+  qrCanvasHost: $("#qr-canvas-host"),
+  qrUrl: $("#qr-url"),
+  qrToast: $("#qr-toast"),
+  qrCopyBtn: $("#qr-copy-btn"),
+  qrDownloadBtn: $("#qr-download-btn"),
+  tabShare: $("#tab-share"),
+  tabSummary: $("#tab-summary"),
+  tabImages: $("#tab-images"),
+  panelShare: $("#panel-share"),
+  panelSummary: $("#panel-summary"),
+  panelImages: $("#panel-images"),
+  footerShare: $("#footer-share"),
+  footerSummary: $("#footer-summary"),
+  footerImages: $("#footer-images"),
+  shareLoading: $("#share-loading"),
+  shareError: $("#share-error"),
+  shareErrorText: $("#share-error-text"),
+  shareNotice: $("#share-notice"),
+  shareList: $("#share-list"),
+  shareRetryBtn: $("#share-retry-btn"),
   regenerateBtn: $("#regenerate-btn"),
-  settingsLink: $("#settings-link"),
+  summaryLoading: $("#summary-loading"),
+  summaryError: $("#summary-error"),
+  summaryErrorText: $("#summary-error-text"),
+  summaryNotice: $("#summary-notice"),
+  summaryContent: $("#summary-content"),
+  summaryModeBadge: $("#summary-mode-badge"),
+  summaryMeta: $("#summary-meta"),
+  summaryOverview: $("#summary-overview"),
+  summaryKeyPoints: $("#summary-key-points"),
+  summaryCoreValue: $("#summary-core-value"),
+  summaryImagesBlock: $("#summary-images-block"),
+  summaryImageInsights: $("#summary-image-insights"),
+  summaryRetryBtn: $("#summary-retry-btn"),
+  summaryRegenerateBtn: $("#summary-regenerate-btn"),
+  summaryCopyBtn: $("#summary-copy-btn"),
+  imagesLoading: $("#images-loading"),
+  imagesError: $("#images-error"),
+  imagesErrorText: $("#images-error-text"),
+  imagesPanel: $("#images-panel"),
+  imagesGrid: $("#images-grid"),
+  imagesStats: $("#images-stats"),
+  filterMinW: $("#filter-min-w"),
+  filterMinH: $("#filter-min-h"),
+  filterMaxW: $("#filter-max-w"),
+  filterMaxH: $("#filter-max-h"),
+  filterType: $("#filter-type"),
+  filterSort: $("#filter-sort"),
+  filterHideSmall: $("#filter-hide-small"),
+  filterApplyBtn: $("#filter-apply-btn"),
+  filterPresetBtns: $$(".preset-btn"),
+  aspectBtns: $$(".aspect-btn"),
+  lightbox: $("#lightbox"),
+  lightboxPanel: $("#lightbox-panel"),
+  lightboxBackdrop: $("#lightbox-backdrop"),
+  lightboxClose: $("#lightbox-close"),
+  lightboxPrev: $("#lightbox-prev"),
+  lightboxNext: $("#lightbox-next"),
+  lightboxImg: $("#lightbox-img"),
+  lightboxPlaceholder: $("#lightbox-placeholder"),
+  lightboxMeta: $("#lightbox-meta"),
+  lightboxCounter: $("#lightbox-counter"),
+  lightboxSelectBtn: $("#lightbox-select-btn"),
+  lightboxCopyBtn: $("#lightbox-copy-btn"),
+  lightboxOpenBtn: $("#lightbox-open-btn"),
+  selectAllBtn: $("#select-all-btn"),
+  clearSelectBtn: $("#clear-select-btn"),
+  copyUrlsBtn: $("#copy-urls-btn"),
+  downloadSelectedBtn: $("#download-selected-btn"),
+  imagesRescanBtn: $("#images-rescan-btn"),
 };
 
-let currentPageData = null;
+const shareTab = initShareTab(els);
+const summaryTab = initSummaryTab(els);
+const imagesTab = initImagesTab(els);
+const qrShare = initQrShare(els);
 
-function showLoading() {
-  els.loading.classList.remove("hidden");
-  els.error.classList.add("hidden");
-  els.list.classList.add("hidden");
-  els.notice.classList.add("hidden");
-}
+let activeTab = "share";
 
-function showError(message) {
-  els.loading.classList.add("hidden");
-  els.error.classList.remove("hidden");
-  els.list.classList.add("hidden");
-  els.errorText.textContent = message;
-}
-
-function showNotice(message) {
-  els.notice.textContent = message;
-  els.notice.classList.remove("hidden");
-}
-
-function hideNotice() {
-  els.notice.classList.add("hidden");
-}
-
-function setModeBadge(mode) {
-  els.modeBadge.textContent = mode === "ai" ? "AI 生成" : "本地模板";
-  els.modeBadge.classList.toggle("ai", mode === "ai");
-}
-
-function renderList(recommendations) {
-  els.loading.classList.add("hidden");
-  els.error.classList.add("hidden");
-  els.list.classList.remove("hidden");
-  els.list.innerHTML = "";
-
-  const styleScenes = Object.fromEntries(SHARE_STYLES.map((s) => [s.id, s.scene]));
-
-  for (const rec of recommendations) {
-    const li = document.createElement("li");
-    li.className = "card";
-
-    const header = document.createElement("div");
-    header.className = "card-header";
-
-    const styleLabel = document.createElement("span");
-    styleLabel.className = "card-style";
-    styleLabel.textContent = `${rec.styleName} · ${styleScenes[rec.styleId] || ""}`;
-
-    const copyBtn = document.createElement("button");
-    copyBtn.type = "button";
-    copyBtn.className = "btn-copy";
-    copyBtn.textContent = "复制";
-    copyBtn.addEventListener("click", () => copyText(rec.fullText, copyBtn));
-
-    const text = document.createElement("p");
-    text.className = "card-text";
-    text.textContent = rec.text;
-
-    const url = document.createElement("p");
-    url.className = "card-url";
-    url.textContent = rec.fullText.split("\n").pop();
-
-    header.append(styleLabel, copyBtn);
-    li.append(header, text, url);
-    els.list.appendChild(li);
-  }
-}
-
-async function copyText(text, btn) {
-  try {
-    await navigator.clipboard.writeText(text);
-    btn.textContent = "已复制";
-    btn.classList.add("copied");
-    setTimeout(() => {
-      btn.textContent = "复制";
-      btn.classList.remove("copied");
-    }, 1500);
-  } catch {
-    btn.textContent = "复制失败";
-    setTimeout(() => {
-      btn.textContent = "复制";
-    }, 1500);
-  }
-}
-
-function isRestrictedUrl(url) {
-  if (!url) return true;
-  const blocked = [
-    "chrome:",
-    "chrome-extension:",
-    "edge:",
-    "about:",
-    "devtools:",
-    "chrome-untrusted:",
-  ];
-  if (blocked.some((p) => url.startsWith(p))) return true;
-  if (url.endsWith(".pdf") || url.includes(".pdf?")) return true;
-  return false;
-}
-
-async function extractPageData(tab) {
-  if (!tab?.id) {
-    throw new Error("无法获取当前标签页");
-  }
-  if (isRestrictedUrl(tab.url)) {
-    throw new Error("当前页面不支持（浏览器内置页、空白页等无法提取内容）");
-  }
-
-  const response = await chrome.runtime.sendMessage({
-    type: "EXTRACT_PAGE",
-    tabId: tab.id,
-  });
-
-  if (!response?.ok) {
-    throw new Error(response?.error || "页面内容提取失败");
-  }
-
-  return normalizePageData(response.data || {});
-}
-
-async function generateRecommendations(pageData) {
+async function updateAIStatus() {
   const settings = await loadAISettings();
-  if (settings.apiKey) {
-    try {
-      const results = await generateWithAI(pageData, settings);
-      return { recommendations: results, mode: "ai", notice: null };
-    } catch (err) {
-      const fallback = generateFromTemplates(pageData);
-      return {
-        recommendations: fallback,
-        mode: "template",
-        notice: `AI 生成失败，已使用本地模板：${err.message}`,
-      };
-    }
-  }
-
-  return {
-    recommendations: generateFromTemplates(pageData),
-    mode: "template",
-    notice: null,
-  };
-}
-
-async function run() {
-  showLoading();
-  hideNotice();
-  els.pageTitle.textContent = "正在读取页面…";
-
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    currentPageData = await extractPageData(tab);
-
-    els.pageTitle.textContent = truncate(
-      currentPageData.title || currentPageData.url,
-      80
-    );
-
-    const { recommendations, mode, notice } = await generateRecommendations(
-      currentPageData
-    );
-    setModeBadge(mode);
-    if (notice) showNotice(notice);
-    renderList(recommendations);
-  } catch (err) {
-    showError(err.message || "发生未知错误");
+  const enabled = Boolean(settings.apiKey);
+  els.aiStatusBadge.classList.remove("hidden", "enabled", "disabled", "ai");
+  els.aiStatusBadge.classList.add("ai-status", enabled ? "enabled" : "disabled");
+  if (enabled) {
+    els.aiStatusBadge.classList.add("ai");
+    els.aiStatusBadge.textContent = "AI 已启用";
+    els.settingsBtn.title = `AI 已配置（${settings.model}），点击修改`;
+  } else {
+    els.aiStatusBadge.textContent = "AI 未配置";
+    els.settingsBtn.title = "配置 AI API Key，推荐语与总结将全局生效";
   }
 }
 
-els.retryBtn.addEventListener("click", run);
-els.regenerateBtn.addEventListener("click", async () => {
-  if (!currentPageData) {
-    run();
-    return;
-  }
-  showLoading();
-  hideNotice();
-  try {
-    const { recommendations, mode, notice } = await generateRecommendations(
-      currentPageData
-    );
-    setModeBadge(mode);
-    if (notice) showNotice(notice);
-    renderList(recommendations);
-  } catch (err) {
-    showError(err.message || "重新生成失败");
-  }
-});
+function switchTab(name) {
+  activeTab = name;
+  const isShare = name === "share";
+  const isSummary = name === "summary";
+  const isImages = name === "images";
 
-els.settingsLink.addEventListener("click", (e) => {
-  e.preventDefault();
+  els.tabShare.classList.toggle("active", isShare);
+  els.tabSummary.classList.toggle("active", isSummary);
+  els.tabImages.classList.toggle("active", isImages);
+
+  els.panelShare.classList.toggle("hidden", !isShare);
+  els.panelSummary.classList.toggle("hidden", !isSummary);
+  els.panelImages.classList.toggle("hidden", !isImages);
+
+  els.footerShare.classList.toggle("hidden", !isShare);
+  els.footerSummary.classList.toggle("hidden", !isSummary);
+  els.footerImages.classList.toggle("hidden", !isImages);
+
+  els.modeBadge.classList.toggle("hidden", !isShare);
+
+  if (!isImages) {
+    imagesTab.closeLightbox?.();
+  }
+  qrShare.close?.();
+
+  if (isShare) shareTab.run();
+  else if (isSummary) summaryTab.run();
+  else if (isImages) imagesTab.run();
+}
+
+function refreshActiveTab() {
+  if (activeTab === "share") shareTab.run();
+  else if (activeTab === "summary") summaryTab.run();
+}
+
+els.tabShare.addEventListener("click", () => switchTab("share"));
+els.tabSummary.addEventListener("click", () => switchTab("summary"));
+els.tabImages.addEventListener("click", () => switchTab("images"));
+
+els.settingsBtn.addEventListener("click", () => {
   chrome.runtime.openOptionsPage();
 });
 
-run();
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  if (changes.apiKey || changes.apiBaseUrl || changes.model) {
+    updateAIStatus();
+    refreshActiveTab();
+  }
+});
+
+updateAIStatus();
+switchTab("share");
