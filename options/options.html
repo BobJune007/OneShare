@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OneShare - 设置</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>OneShare · 设置</h1>
+        <p class="subtitle">不配置 API Key 时，插件使用本地模板离线生成推荐语。</p>
+      </header>
+
+      <form id="settings-form">
+        <section class="section">
+          <h2>AI 增强（可选）</h2>
+          <p class="hint">
+            配置后，插件会调用你选择的 OpenAI 兼容 API 生成更自然的推荐语。API Key
+            仅保存在本机浏览器，不会上传到第三方服务器。
+          </p>
+
+          <label class="field">
+            <span>API Key</span>
+            <input
+              id="api-key"
+              type="password"
+              placeholder="sk-..."
+              autocomplete="off"
+            />
+          </label>
+
+          <label class="field">
+            <span>API Base URL</span>
+            <input
+              id="api-base-url"
+              type="url"
+              placeholder="https://api.openai.com/v1"
+            />
+            <small>支持 OpenAI、DeepSeek、通义等 OpenAI 兼容接口</small>
+          </label>
+
+          <label class="field">
+            <span>模型名称</span>
+            <input id="model" type="text" placeholder="gpt-4o-mini" />
+          </label>
+        </section>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary">保存设置</button>
+          <button type="button" id="clear-btn" class="btn-secondary">清除 AI 配置</button>
+        </div>
+      </form>
+
+      <p id="status" class="status" role="status"></p>
+
+      <section class="section presets">
+        <h2>常用配置参考</h2>
+        <ul>
+          <li><strong>OpenAI</strong>：Base URL 填 <code>https://api.openai.com/v1</code>，模型如 <code>gpt-4o-mini</code></li>
+          <li><strong>DeepSeek</strong>：Base URL 填 <code>https://api.deepseek.com/v1</code>，模型如 <code>deepseek-chat</code></li>
+        </ul>
+      </section>
+
+      <section class="section privacy">
+        <h2>隐私说明</h2>
+        <ul>
+          <li>本地模板模式：不发起任何网络请求，页面内容不出浏览器。</li>
+          <li>AI 模式：仅将当前页的标题、摘要发送到你配置的 API。</li>
+          <li>插件不记录、不上传你的浏览历史。</li>
+        </ul>
+      </section>
+    </div>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

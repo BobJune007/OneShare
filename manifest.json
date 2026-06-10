@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "OneShare",
+  "version": "1.0.0",
+  "description": "一键分享：根据当前网页内容生成多种风格的链接推荐语，复制后发送到微信、飞书、Slack 等",
+  "permissions": ["activeTab", "scripting", "storage", "clipboardWrite"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_page": "options/options.html",
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
